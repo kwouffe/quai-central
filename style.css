@@ -472,7 +472,15 @@ h2 {
 
 /* -------------------- SHOP MODAL -------------------- */
 
+.shop-card {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+}
+
 .shop-header {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -490,20 +498,74 @@ h2 {
 }
 
 .upgrade-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
+  padding-right: 2px;
 }
 
 .upgrade-item {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  gap: 8px;
   padding: 10px 11px;
   border-radius: 12px;
   background: #EFE9DD;
   border: 1.5px solid #DCD3C2;
+}
+
+.upgrade-main-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.platform-locks-bar {
+  padding-top: 8px;
+  border-top: 1px dashed #D3C8B5;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.platform-locks-header {
+  font-size: 11px;
+  font-weight: 700;
+  color: #5C5549;
+}
+
+.platform-lock-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.platform-lock-chip {
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1.5px solid #C8BEA9;
+  background: #FAF6EE;
+  color: var(--ink-dark);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.1s ease, background-color 0.15s ease;
+}
+
+.platform-lock-chip:active {
+  transform: scale(0.95);
+}
+
+.platform-lock-chip.is-locked {
+  background: var(--chip-color, #1E232B);
+  border-color: rgba(0, 0, 0, 0.18);
+  color: #FFFFFF;
 }
 
 .upgrade-icon {

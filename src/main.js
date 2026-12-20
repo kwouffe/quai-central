@@ -1,4 +1,4 @@
-import { UPGRADES, GAME_CONFIG } from './config.js';
+import { UPGRADES, GAME_CONFIG, LINE_BY_ID } from './config.js';
 import { SoundEngine } from './audio.js';
 import { StationGame } from './game.js';
 
@@ -136,20 +136,22 @@ function renderShop() {
     const item = document.createElement('div');
     item.className = 'upgrade-item';
     item.innerHTML = `
-      <div class="upgrade-icon" aria-hidden="true">${upg.icon}</div>
-      <div class="upgrade-info">
-        <div class="upgrade-title-row">
-          <span class="upgrade-title">${upg.title}</span>
-          <span class="upgrade-lvl">Niv. ${lvl}/${upg.maxLevel}</span>
+      <div class="upgrade-main-row">
+        <div class="upgrade-icon" aria-hidden="true">${upg.icon}</div>
+        <div class="upgrade-info">
+          <div class="upgrade-title-row">
+            <span class="upgrade-title">${upg.title}</span>
+            <span class="upgrade-lvl">Niv. ${lvl}/${upg.maxLevel}</span>
+          </div>
+          <p class="upgrade-desc">${upg.desc}</p>
         </div>
-        <p class="upgrade-desc">${upg.desc}</p>
+        <button type="button" class="upgrade-buy-btn ${isMaxed ? 'maxed' : ''}" ${!canAfford ? 'disabled' : ''}>
+          ${isMaxed ? 'MAX' : `${cost} €`}
+        </button>
       </div>
-      <button type="button" class="upgrade-buy-btn ${isMaxed ? 'maxed' : ''}" ${!canAfford ? 'disabled' : ''}>
-        ${isMaxed ? 'MAX' : `${cost} €`}
-      </button>
     `;
 
-    const buyBtn = item.querySelector('button');
+    const buyBtn = item.querySelector('.upgrade-buy-btn');
     if (buyBtn && !isMaxed) {
       buyBtn.addEventListener('click', () => {
         if (game.buyUpgrade(upg.id)) {
@@ -157,6 +159,42 @@ function renderShop() {
         }
       });
     }
+
+    // Platform assignment bar right inside Aiguillage Fixe once unlocked
+    if (upg.id === 'dedicatedTracks' && lvl > 0) {
+      const lockedCount = game.getLockedPlatformCount();
+      const maxLocks = game.getMaxLockedPlatforms();
+      const locksBar = document.createElement('div');
+      locksBar.className = 'platform-locks-bar';
+
+      const header = document.createElement('div');
+      header.className = 'platform-locks-header';
+      header.textContent = `Affectation des quais (${lockedCount}/${maxLocks} verrouillés) :`;
+      locksBar.appendChild(header);
+
+      const chipRow = document.createElement('div');
+      chipRow.className = 'platform-lock-chips';
+
+      for (const plat of game.platforms) {
+        const line = plat.lockedLineId ? LINE_BY_ID[plat.lockedLineId] : null;
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `platform-lock-chip ${line ? 'is-locked' : ''}`;
+        if (line) {
+          chip.style.setProperty('--chip-color', line.color);
+        }
+        chip.textContent = line ? `${plat.label} · ${line.id} ${line.short}` : `${plat.label} · Auto`;
+        chip.addEventListener('click', () => {
+          game.cyclePlatformLock(plat.index);
+          renderShop();
+        });
+        chipRow.appendChild(chip);
+      }
+
+      locksBar.appendChild(chipRow);
+      item.appendChild(locksBar);
+    }
+
     upgradeList.appendChild(item);
   }
 }

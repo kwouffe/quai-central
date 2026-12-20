@@ -49,6 +49,15 @@ export const UPGRADES = [
     icon: '🛤️',
   },
   {
+    id: 'dedicatedTracks',
+    title: 'Aiguillage Fixe',
+    desc: 'Verrouille un quai sur une ligne précise (+1 quai verrouillable par niveau). Tapez Q1–Q4 ou choisissez ci-dessous.',
+    baseCost: 120,
+    costStep: 90,
+    maxLevel: 4,
+    icon: '🚦',
+  },
+  {
     id: 'autoTicket',
     title: 'Borne Express',
     desc: 'Valide automatiquement les billets (?) toutes les quelques secondes.',

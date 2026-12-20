@@ -106,6 +106,7 @@ export class StationGame {
 
     this.upgrades = {
       platform4: 0,
+      dedicatedTracks: 0,
       autoTicket: 0,
       capacity: 0,
       cafe: 0,
@@ -157,10 +158,12 @@ export class StationGame {
         next.push({
           index: i,
           label: `Q${i + 1}`,
+          lockedLineId: null, // null = Auto, or 'A'|'B'|'C'|'D'
           train: null,
           incident: null, // { tapsLeft, maxTaps, pulse }
           rect: { x: 0, y: 0, w: 0, h: 0 },
           trackRect: { x: 0, y: 0, w: 0, h: 0 },
+          lockBtn: { x: 0, y: 0, w: 0, h: 0 },
           departBtn: { x: 0, y: 0, w: 0, h: 0 },
           doorPoint: { x: 0, y: 0 },
           highlight: 0,
@@ -175,6 +178,73 @@ export class StationGame {
     if (this.wave >= 3) return ['A', 'B', 'C', 'D'];
     if (this.wave >= 2) return ['A', 'B', 'C'];
     return ['A', 'B'];
+  }
+
+  getMaxLockedPlatforms() {
+    return this.upgrades.dedicatedTracks || 0;
+  }
+
+  getLockedPlatformCount() {
+    return this.platforms.filter((p) => p.lockedLineId !== null).length;
+  }
+
+  cyclePlatformLock(platformIndex) {
+    const platform = this.platforms[platformIndex];
+    if (!platform) return false;
+
+    const maxLocks = this.getMaxLockedPlatforms();
+    if (maxLocks <= 0) {
+      this.sound.playError();
+      return false;
+    }
+
+    const active = this.getActiveLineIds();
+    const cycle = [null, ...active];
+    const currentIdx = cycle.indexOf(platform.lockedLineId);
+    const nextLineId = cycle[(currentIdx + 1) % cycle.length];
+
+    // Enforce lock slot limit when locking an unlocked platform
+    if (platform.lockedLineId === null && nextLineId !== null) {
+      const currentLocked = this.getLockedPlatformCount();
+      if (currentLocked >= maxLocks) {
+        this.sound.playError();
+        this._addPopup(
+          platform.rect.x + platform.rect.w * 0.45,
+          platform.rect.y + platform.rect.h * 0.5,
+          `Limite ${currentLocked}/${maxLocks} — Améliorez Aiguillage`,
+          '#F59E0B',
+          false
+        );
+        return false;
+      }
+    }
+
+    platform.lockedLineId = nextLineId;
+    platform.highlight = 1;
+    this.sound.playTicketPunch();
+
+    const cx = platform.rect.x + platform.rect.w * 0.45;
+    const cy = platform.rect.y + platform.rect.h * 0.45;
+    if (nextLineId === null) {
+      this._addPopup(cx, cy, `${platform.label} : mode Auto`, '#CBD5E1', false);
+    } else {
+      const line = LINE_BY_ID[nextLineId];
+      const hasOtherTrain = platform.train && platform.train.lineId !== nextLineId;
+      this._addPopup(
+        cx,
+        cy,
+        hasOtherTrain ? `${platform.label} → ${line.name} (suivant)` : `${platform.label} dédié : ${line.name}`,
+        line.color,
+        false
+      );
+      if (!platform.train && !platform.incident) {
+        this.trainSpawnTimer = Math.min(this.trainSpawnTimer, 0.35);
+      }
+    }
+
+    this.computeLayout();
+    this._emitHud(true);
+    return true;
   }
 
   getUpgradeCost(upgradeId) {
@@ -211,6 +281,16 @@ export class StationGame {
       this._initPlatforms(4);
       this.computeLayout();
       this.onBanner('Quai 4 ouvert !', 'Une nouvelle voie est opérationnelle.', 'gold');
+    } else if (upgradeId === 'dedicatedTracks') {
+      this.computeLayout();
+      const count = this.upgrades.dedicatedTracks;
+      this.onBanner(
+        count === 1 ? 'Aiguillage Fixe débloqué !' : `Aiguillage Fixe (niv. ${count})`,
+        count === 1
+          ? 'Tapez Q1–Q4 sur un quai (ou dans la boutique) pour fixer une ligne.'
+          : `Vous pouvez maintenant verrouiller jusqu’à ${count} quais sur des lignes fixes.`,
+        'gold'
+      );
     } else if (upgradeId === 'autoTicket') {
       this.onBanner('Borne Express améliorée', 'Validation automatique plus rapide.', 'gold');
     } else if (upgradeId === 'capacity') {
@@ -289,6 +369,18 @@ export class StationGame {
 
       const trackH = Math.round(slotH * 0.62);
       p.trackRect = { x: p.rect.x, y: p.rect.y, w: p.rect.w, h: trackH };
+
+      const apronY = p.rect.y + trackH + 3;
+      const apronH = Math.max(24, slotH - trackH - 3);
+      const lockUnlocked = this.upgrades.dedicatedTracks > 0;
+      const lockW = p.lockedLineId ? 48 : lockUnlocked ? 38 : 30;
+      const lockH = Math.min(24, Math.max(20, apronH - 6));
+      p.lockBtn = {
+        x: p.rect.x + 6,
+        y: apronY + Math.max(2, (apronH - lockH) / 2),
+        w: lockW,
+        h: lockH,
+      };
 
       const btnW = Math.round(clamp(p.rect.w * 0.25, 76, 108));
       const btnH = Math.round(clamp(slotH - trackH - 6, 24, 34));
@@ -492,10 +584,13 @@ export class StationGame {
           demand[pax.lineId] = (demand[pax.lineId] || 1) + (pax.needsTicket ? 1.5 : 3);
         }
       }
-      // Reduce weight if line already has a train docked or arriving
+      // Reduce weight if line already has a train docked/arriving or a dedicated platform
       for (const plat of this.platforms) {
         if (plat.train && plat.train.state !== 'departing') {
           demand[plat.train.lineId] = Math.max(0.4, (demand[plat.train.lineId] || 1) * 0.35);
+        }
+        if (plat.lockedLineId && demand[plat.lockedLineId] !== undefined) {
+          demand[plat.lockedLineId] = Math.max(0.35, demand[plat.lockedLineId] * 0.45);
         }
       }
       const total = active.reduce((acc, id) => acc + demand[id], 0);
@@ -536,16 +631,39 @@ export class StationGame {
     this.trainSpawnTimer -= dt;
     if (this.trainSpawnTimer > 0) return;
 
-    const freePlatform = this.platforms.find((p) => !p.train && !p.incident);
-    if (!freePlatform) {
+    const freePlatforms = this.platforms.filter((p) => !p.train && !p.incident);
+    if (freePlatforms.length === 0) {
       this.trainSpawnTimer = 0.6;
       return;
     }
 
-    const nextSpec = this.incomingQueue.shift();
+    // Prioritize a free locked platform that has waiting passengers, otherwise first free platform
+    let chosenPlatform = freePlatforms[0];
+    const urgentLocked = freePlatforms.find(
+      (p) =>
+        p.lockedLineId &&
+        this.passengers.some((pax) => pax.state === 'waiting' && pax.lineId === p.lockedLineId)
+    );
+    if (urgentLocked) {
+      chosenPlatform = urgentLocked;
+    }
+
+    let nextSpec = null;
+    if (chosenPlatform.lockedLineId) {
+      // Pull a matching train from incomingQueue if available, otherwise dispatch a dedicated train directly
+      const matchIdx = this.incomingQueue.findIndex((spec) => spec.lineId === chosenPlatform.lockedLineId);
+      if (matchIdx !== -1) {
+        nextSpec = this.incomingQueue.splice(matchIdx, 1)[0];
+      } else {
+        nextSpec = this._makeQueuedTrain(chosenPlatform.lockedLineId);
+      }
+    } else {
+      nextSpec = this.incomingQueue.shift();
+    }
+
     if (!nextSpec) return;
 
-    this._dockTrainOnPlatform(freePlatform, nextSpec);
+    this._dockTrainOnPlatform(chosenPlatform, nextSpec);
 
     // Cadence speeds up gradually with waves & rush hour
     const rushFactor = this.rushHourTimer > 0 ? 0.72 : 1;
@@ -1210,9 +1328,15 @@ export class StationGame {
     this.pointer.dragPassengerIds = [];
     this.pointer.swipedTicket = false;
 
-    // 1. Check platform interactions first (Incident repair, Depart button, or Platform tap)
+    // 1. Check platform interactions first (Lock badge, Incident repair, Depart button, or Platform tap)
     const plat = this._findPlatformAt(x, y);
     if (plat) {
+      if (this.upgrades.dedicatedTracks > 0 && this._isInsideRect(x, y, plat.lockBtn, 8)) {
+        this.cyclePlatformLock(plat.index);
+        this.pointer.active = false;
+        return;
+      }
+
       if (plat.incident) {
         plat.incident.tapsLeft -= 1;
         this._spawnSparks(x, y, '#F59E0B', 8);
@@ -1589,18 +1713,42 @@ export class StationGame {
       ctx.fillStyle = '#EAB308';
       ctx.fillRect(rect.x, trackRect.y + trackRect.h, rect.w, 3);
 
-      // Quai number badge on left of apron
+      // Quai number / lock badge on left of apron
       const apronY = trackRect.y + trackRect.h + 3;
       const apronH = rect.h - trackRect.h - 3;
+      const lb = p.lockBtn;
+      const lockedLine = p.lockedLineId ? LINE_BY_ID[p.lockedLineId] : null;
+      const canLock = this.upgrades.dedicatedTracks > 0;
 
-      roundRectPath(ctx, rect.x + 6, apronY + Math.max(3, (apronH - 22) / 2), 30, 22, 5);
-      ctx.fillStyle = '#1E232B';
-      ctx.fill();
-      ctx.font = '800 11px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.fillStyle = '#E7BA61';
+      // Dedicated line left accent bar along platform
+      if (lockedLine) {
+        ctx.fillStyle = lockedLine.color;
+        ctx.fillRect(rect.x, rect.y, 5, rect.h);
+      }
+
+      roundRectPath(ctx, lb.x, lb.y, lb.w, lb.h, 6);
+      if (lockedLine) {
+        ctx.fillStyle = lockedLine.color;
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#1E232B';
+        ctx.fill();
+        if (canLock) {
+          ctx.strokeStyle = '#E7BA61';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        }
+      }
+
+      ctx.font = '800 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = lockedLine ? '#FFFFFF' : '#E7BA61';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(p.label, rect.x + 21, apronY + apronH / 2 + 0.5);
+      const badgeLabel = lockedLine ? `${p.label}·${lockedLine.id}` : canLock ? `${p.label}▾` : p.label;
+      ctx.fillText(badgeLabel, lb.x + lb.w / 2, lb.y + lb.h / 2 + 0.5);
 
       // Incident overlay OR Train rendering
       if (p.incident) {
@@ -1610,10 +1758,13 @@ export class StationGame {
         this._renderPlatformInfo(ctx, p, tr, apronY, apronH, departBtn);
       } else {
         ctx.font = '600 11px system-ui, -apple-system, sans-serif';
-        ctx.fillStyle = '#827868';
+        ctx.fillStyle = lockedLine ? lockedLine.dark : '#827868';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillText('Voie libre — En attente d’un train', rect.x + 44, apronY + apronH / 2);
+        const idleText = lockedLine
+          ? `Voie dédiée : ${lockedLine.name} (${lockedLine.id})`
+          : 'Voie libre — En attente d’un train';
+        ctx.fillText(idleText, lb.x + lb.w + 8, apronY + apronH / 2);
       }
 
       ctx.restore();
@@ -1763,7 +1914,7 @@ export class StationGame {
 
   _renderPlatformInfo(ctx, platform, tr, apronY, apronH, departBtn) {
     const line = LINE_BY_ID[tr.lineId];
-    const infoLeft = platform.rect.x + 42;
+    const infoLeft = platform.lockBtn.x + platform.lockBtn.w + 8;
     const midY = apronY + apronH / 2;
 
     // Destination text & seat counter

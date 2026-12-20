@@ -13,7 +13,7 @@ Prenez les commandes de **Quai Central** :
 - **Validez les billets (`?`)** : tapez ou balayez les voyageurs sans billet pour les valider avant l'embarquement (`+10 €`).
 - **Expédiez à l'heure** : remplissez une rame à **100 %** pour déclencher le bonus **Train Complet** et faire grimper votre multiplicateur de combo.
 - **Gérez les imprévus** : voyageurs **VIP (×3)**, **groupes familiaux**, **heures de pointe (×1,5)** et **incidents de voie** à réparer en 3 taps.
-- **Améliorez votre gare** : ouvrez le **Quai 4**, installez une **Borne Express** automatique, rallongez vos rames, ouvrez le **Café du Hall** et boostez les **Haut-parleurs**.
+- **Améliorez votre gare** : ouvrez le **Quai 4**, débloquez l'**Aiguillage Fixe** pour verrouiller un quai sur une ligne précise (`Q1–Q4`), installez une **Borne Express** automatique, rallongez vos rames, ouvrez le **Café du Hall** et boostez les **Haut-parleurs**.
 
 ## Compatibilité Smartphone & Plein écran
 
