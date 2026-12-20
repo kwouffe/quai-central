@@ -616,13 +616,14 @@ export class StationGame {
       for (const id of active) demand[id] = 1;
       for (const pax of this.passengers) {
         if (pax.state === 'waiting') {
-          demand[pax.lineId] = (demand[pax.lineId] || 1) + (pax.needsTicket ? 1.5 : 3);
+          const urgency = pax.patience < 14 ? 6 : 0;
+          demand[pax.lineId] = (demand[pax.lineId] || 1) + (pax.needsTicket ? 2 : 3.5) + urgency;
         }
       }
       // Reduce weight if line already has a train docked/arriving or a dedicated platform
       for (const plat of this.platforms) {
         if (plat.train && plat.train.state !== 'departing') {
-          demand[plat.train.lineId] = Math.max(0.4, (demand[plat.train.lineId] || 1) * 0.35);
+          demand[plat.train.lineId] = Math.max(0.35, (demand[plat.train.lineId] || 1) * 0.3);
         }
         if (plat.lockedLineId && demand[plat.lockedLineId] !== undefined) {
           demand[plat.lockedLineId] = Math.max(0.35, demand[plat.lockedLineId] * 0.45);
@@ -643,9 +644,11 @@ export class StationGame {
     const baseCap = GAME_CONFIG.baseTrainCapacity + this.upgrades.capacity * 2;
     const isExpress = this.wave >= 2 && Math.random() < 0.25;
     const capacity = isExpress ? baseCap + 2 : baseCap;
+    const extraSeats = Math.max(0, capacity - GAME_CONFIG.baseTrainCapacity);
+    const wavePenalty = Math.min(3.5, (this.wave - 1) * 0.65);
     const dwell = Math.max(
-      11,
-      GAME_CONFIG.baseTrainDwellSeconds - Math.min(5, (this.wave - 1) * 0.9) + (isExpress ? -1.5 : 0)
+      14,
+      GAME_CONFIG.baseTrainDwellSeconds - wavePenalty + extraSeats * 1.9 + (isExpress ? -0.8 : 0)
     );
 
     return {
@@ -655,6 +658,10 @@ export class StationGame {
       dwellMax: dwell,
       isExpress,
     };
+  }
+
+  getMaxWaitingPassengers() {
+    return GAME_CONFIG.maxWaitingPassengers + this.upgrades.capacity * 4 + this.upgrades.platform4 * 4;
   }
 
   _updateTrainDirector(dt) {
@@ -732,37 +739,72 @@ export class StationGame {
     this.passengerSpawnTimer -= dt;
     if (this.passengerSpawnTimer > 0) return;
 
+    const maxWaiting = this.getMaxWaitingPassengers();
     const waitingCount = this.passengers.filter((p) => p.state === 'waiting').length;
-    if (waitingCount >= GAME_CONFIG.maxWaitingPassengers) {
-      this.passengerSpawnTimer = 0.9;
+    if (waitingCount >= maxWaiting) {
+      this.passengerSpawnTimer = 0.75;
       return;
     }
 
     this._spawnPassenger();
 
-    const rushFactor = this.rushHourTimer > 0 ? 0.62 : 1;
-    const baseDelay = Math.max(1.15, 2.55 - this.wave * 0.2);
-    this.passengerSpawnTimer = (baseDelay + Math.random() * 0.65) * rushFactor;
+    // Scale passenger footfall with station capacity (Rames Longues & Quai 4) and open seats on docked trains
+    const openSeats = this.platforms.reduce((sum, p) => {
+      if (!p.train || p.train.state === 'departing') return sum;
+      return sum + Math.max(0, p.train.capacity - (p.train.boarded + p.train.incoming));
+    }, 0);
+
+    const stationFlowBoost = 1 + this.upgrades.capacity * 0.42 + this.upgrades.platform4 * 0.22;
+    const demandBoost = waitingCount < openSeats * 0.9 ? 0.62 : 1.0;
+    const rushFactor = this.rushHourTimer > 0 ? 0.65 : 1.0;
+    const baseDelay = Math.max(1.0, 2.2 - this.wave * 0.16) / stationFlowBoost;
+    const minDelay = this.rushHourTimer > 0 ? 0.28 : 0.36;
+    this.passengerSpawnTimer = Math.max(minDelay, (baseDelay + Math.random() * 0.38) * demandBoost * rushFactor);
   }
 
   _spawnPassenger(opts = {}) {
     const active = this.getActiveLineIds();
     let lineId = opts.lineId;
+    let maxMissingForLine = 99;
     if (!lineId) {
-      // Slight bias toward lines that have a train docked or next up
-      const dockedLines = this.platforms
-        .filter((p) => p.train && p.train.state !== 'departing')
-        .map((p) => p.train.lineId);
-      if (dockedLines.length > 0 && Math.random() < 0.58) {
-        lineId = dockedLines[Math.floor(Math.random() * dockedLines.length)];
-      } else {
+      // Weight arrivals toward docked/arriving trains that still need seats (prioritizing trains closest to full!)
+      const needWeights = {};
+      const missingByLine = {};
+      let totalNeed = 0;
+      for (const p of this.platforms) {
+        if (!p.train || p.train.state === 'departing') continue;
+        const missing = Math.max(0, p.train.capacity - (p.train.boarded + p.train.incoming));
+        if (missing > 0) {
+          const fillBonus = 1 + (p.train.boarded / p.train.capacity) * 1.4;
+          const weight = missing * fillBonus;
+          needWeights[p.train.lineId] = (needWeights[p.train.lineId] || 0) + weight;
+          missingByLine[p.train.lineId] = Math.max(missingByLine[p.train.lineId] || 0, missing);
+          totalNeed += weight;
+        }
+      }
+
+      if (totalNeed > 0 && Math.random() < 0.78) {
+        let r = Math.random() * totalNeed;
+        for (const [id, weight] of Object.entries(needWeights)) {
+          r -= weight;
+          if (r <= 0) {
+            lineId = id;
+            maxMissingForLine = missingByLine[id] || 1;
+            break;
+          }
+        }
+      }
+      if (!lineId) {
         lineId = active[Math.floor(Math.random() * active.length)];
       }
     }
 
     const isVip = !opts.forceNoVip && this.wave >= 2 && Math.random() < 0.14;
-    const isGroup = !opts.forceSolo && !isVip && this.wave >= 3 && Math.random() < 0.16;
-    const groupSize = isGroup ? (Math.random() < 0.65 ? 2 : 3) : 1;
+    const groupChance = (this.wave >= 3 ? 0.16 : 0) + this.upgrades.capacity * 0.14;
+    const canSpawnGroup = maxMissingForLine >= 2;
+    const isGroup =
+      !opts.forceSolo && !isVip && canSpawnGroup && groupChance > 0 && Math.random() < Math.min(0.48, groupChance);
+    const groupSize = isGroup ? (maxMissingForLine >= 3 && Math.random() < 0.45 ? 3 : 2) : 1;
     const needsTicket = opts.forceValidated ? false : Math.random() < (this.wave === 1 ? 0.24 : 0.34);
 
     const { boothRect, waitBounds } = this.layout;
@@ -907,7 +949,12 @@ export class StationGame {
         }
 
         if (tr.dwellLeft <= 0) {
-          this._dispatchTrain(p, false);
+          if (tr.incoming > 0 && (tr.doorHoldUsed || 0) < 1.8) {
+            tr.doorHoldUsed = (tr.doorHoldUsed || 0) + dt;
+            tr.dwellLeft = 0.05;
+          } else {
+            this._dispatchTrain(p, false);
+          }
         }
       } else if (tr.state === 'departing') {
         tr.doorOpen = Math.max(0, tr.doorOpen - dt * 6);
@@ -1082,6 +1129,9 @@ export class StationGame {
     tr.incoming = Math.max(0, tr.incoming - pax.size);
     tr.boarded = Math.min(tr.capacity, tr.boarded + seatsTaken);
     tr.pulse = 1;
+    if (tr.state === 'docked' && tr.boarded < tr.capacity) {
+      tr.dwellLeft = Math.min(tr.dwellMax, tr.dwellLeft + seatsTaken * 1.15);
+    }
     if (pax.isVip) tr.vipCount += 1;
 
     const capBonus = 1 + this.upgrades.capacity * 0.15;
@@ -1312,7 +1362,7 @@ export class StationGame {
           '#38BDF8',
           false
         );
-      } else if (tr.boarded + tr.incoming >= tr.capacity) {
+      } else if (tr.boarded >= tr.capacity) {
         this._dispatchTrain(platform, true);
       }
     }
@@ -1402,7 +1452,7 @@ export class StationGame {
           return;
         }
         // Tap on train/platform calls matching waiting passengers!
-        this._boardMatchingOnPlatform(plat, 3);
+        this._boardMatchingOnPlatform(plat, 3 + this.upgrades.capacity);
         this.pointer.active = false;
         return;
       }
@@ -1653,6 +1703,7 @@ export class StationGame {
     }
 
     // Header label inside hall
+    const maxWaiting = this.getMaxWaitingPassengers();
     const waitingCount = this.passengers.filter((p) => p.state === 'waiting').length;
     ctx.font = '700 10px system-ui, -apple-system, sans-serif';
     ctx.fillStyle = '#8C8170';
@@ -1661,9 +1712,9 @@ export class StationGame {
     ctx.fillText('HALL DES VOYAGEURS', hallArea.x + 12, hallArea.y + 15);
 
     ctx.textAlign = 'right';
-    ctx.fillStyle = waitingCount >= GAME_CONFIG.maxWaitingPassengers - 4 ? '#DC2626' : '#8C8170';
+    ctx.fillStyle = waitingCount >= maxWaiting - 4 ? '#DC2626' : '#8C8170';
     ctx.fillText(
-      `${waitingCount}/${GAME_CONFIG.maxWaitingPassengers}`,
+      `${waitingCount}/${maxWaiting}`,
       hallArea.x + hallArea.w - 12,
       hallArea.y + 15
     );
