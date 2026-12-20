@@ -1,0 +1,751 @@
+:root {
+  --bg-dark: #17191E;
+  --bg-panel: #22262F;
+  --bg-stone: #EAE4D8;
+  --bg-card: #F8F4EC;
+  --ink-dark: #1A1E26;
+  --ink-muted: #5C5549;
+  --ink-light: #F6F2E9;
+  --brass: #C8922E;
+  --brass-bright: #E7BA61;
+  --red: #D94136;
+  --blue: #2563EB;
+  --green: #15803D;
+  --amber: #D97706;
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --shadow-card: 0 22px 50px rgba(14, 17, 23, 0.42);
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--bg-dark);
+  color: var(--ink-light);
+  font-family: var(--font-sans);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.accent-brass {
+  color: var(--brass-bright);
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  background: var(--bg-dark);
+}
+
+/* -------------------- SOLARI TOP HUD -------------------- */
+
+.hud-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: linear-gradient(180deg, #1E222A 0%, #16181D 100%);
+  border-bottom: 1px solid rgba(231, 186, 97, 0.25);
+  z-index: 10;
+}
+
+.hud-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.hud-stats {
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.solari-chip {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: #101216;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 7px;
+  padding: 3px 8px;
+  min-width: 58px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.chip-label {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #8E877B;
+  line-height: 1.1;
+}
+
+.chip-value {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #F6F2E9;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.combo-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #D97706, #B45309);
+  color: #FFFBEB;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(217, 119, 6, 0.35);
+  animation: pop-in 0.2s ease-out;
+}
+
+.hud-right {
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.lives-strip {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 2px;
+}
+
+.heart-icon {
+  width: 15px;
+  height: 15px;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.heart-icon.lost {
+  opacity: 0.2;
+  transform: scale(0.82);
+}
+
+.hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #252A34;
+  color: var(--ink-light);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.icon-btn:active {
+  transform: scale(0.94);
+}
+
+.icon-btn:hover {
+  background: #2F3542;
+  border-color: rgba(231, 186, 97, 0.45);
+}
+
+.shop-btn {
+  background: linear-gradient(180deg, #322A1B 0%, #241F15 100%);
+  border-color: rgba(231, 186, 97, 0.45);
+  color: var(--brass-bright);
+}
+
+.shop-btn.affordable {
+  border-color: #F59E0B;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22);
+}
+
+.fullscreen-btn.is-active {
+  background: #C8922E;
+  color: #17191E;
+  border-color: #E7BA61;
+}
+
+.notify-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #22C55E;
+  border: 2px solid #17191E;
+  animation: pulse-dot 1.4s infinite;
+}
+
+/* -------------------- GAME STAGE -------------------- */
+
+.game-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  background: var(--bg-stone);
+  overflow: hidden;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: pointer;
+}
+
+/* -------------------- ANNOUNCEMENT BANNER -------------------- */
+
+.announcement-banner {
+  position: absolute;
+  top: 48px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: min(92%, 400px);
+  padding: 9px 16px;
+  border-radius: 12px;
+  background: rgba(23, 25, 30, 0.94);
+  border: 1.5px solid var(--brass);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+  pointer-events: none;
+  z-index: 20;
+  animation: slide-down 0.26s ease-out;
+}
+
+.announcement-banner strong {
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: var(--brass-bright);
+}
+
+.announcement-banner span {
+  font-size: 11.5px;
+  color: #E2DDD3;
+  margin-top: 2px;
+}
+
+.announcement-banner[data-tone="rush"] {
+  border-color: #EF4444;
+  background: rgba(55, 16, 16, 0.95);
+}
+
+.announcement-banner[data-tone="rush"] strong {
+  color: #FCA5A5;
+}
+
+.announcement-banner[data-tone="green"] {
+  border-color: #22C55E;
+}
+
+.announcement-banner[data-tone="green"] strong {
+  color: #86EFAC;
+}
+
+/* -------------------- OVERLAYS & CARDS -------------------- */
+
+.overlay-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(17, 19, 24, 0.68);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  z-index: 30;
+  overflow-y: auto;
+}
+
+.overlay-screen[hidden] {
+  display: none;
+}
+
+.station-card {
+  width: 100%;
+  max-width: 420px;
+  max-height: 100%;
+  overflow-y: auto;
+  background: var(--bg-card);
+  color: var(--ink-dark);
+  border-radius: 18px;
+  border: 2px solid var(--brass);
+  padding: 20px;
+  box-shadow: var(--shadow-card);
+  animation: card-enter 0.22s ease-out;
+}
+
+.compact-card {
+  max-width: 340px;
+  text-align: center;
+}
+
+.crest-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.crest-icon {
+  flex: 0 0 auto;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+.eyebrow {
+  margin: 0 0 2px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #8C6218;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--ink-dark);
+}
+
+h1 {
+  font-size: 24px;
+  line-height: 1.05;
+}
+
+h2 {
+  font-size: 20px;
+  line-height: 1.15;
+}
+
+.lead {
+  margin: 8px 0 14px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.howto-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 12px;
+  background: #EFE9DD;
+  border-radius: 12px;
+  border: 1px solid #DFD6C5;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.howto-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 12.5px;
+  line-height: 1.38;
+  color: #2E2B25;
+}
+
+.badge-mini {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 800;
+  color: #FFFFFF;
+  margin-top: 1px;
+}
+
+.badge-a {
+  background: var(--red);
+}
+
+.badge-ticket {
+  background: #0284C7;
+  border-radius: 6px;
+}
+
+.badge-depart {
+  background: #1E232B;
+  color: var(--brass-bright);
+  border-radius: 6px;
+}
+
+.menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-primary,
+.btn-secondary {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 11px;
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+
+.btn-primary {
+  border: none;
+  background: linear-gradient(180deg, #D99B32 0%, #B87B19 100%);
+  color: #17191E;
+  box-shadow: 0 4px 12px rgba(184, 123, 25, 0.32);
+}
+
+.btn-secondary {
+  border: 1.5px solid #C9BFA9;
+  background: #EFE9DD;
+  color: var(--ink-dark);
+}
+
+.btn-primary:active,
+.btn-secondary:active {
+  transform: scale(0.98);
+}
+
+.best-line {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+/* -------------------- SHOP MODAL -------------------- */
+
+.shop-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.shop-wallet {
+  padding: 6px 12px;
+  border-radius: 9px;
+  background: #17191E;
+  color: var(--brass-bright);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.upgrade-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.upgrade-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: #EFE9DD;
+  border: 1.5px solid #DCD3C2;
+}
+
+.upgrade-icon {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #FAF6EE;
+  border: 1px solid #D8CEBC;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+}
+
+.upgrade-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.upgrade-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.upgrade-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink-dark);
+}
+
+.upgrade-lvl {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #D8CFC0;
+  color: #463F35;
+  white-space: nowrap;
+}
+
+.upgrade-desc {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--ink-muted);
+}
+
+.upgrade-buy-btn {
+  flex: 0 0 auto;
+  min-width: 72px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: none;
+  background: #1E232B;
+  color: var(--brass-bright);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.upgrade-buy-btn:disabled {
+  background: #CFC7B8;
+  color: #7D7568;
+  cursor: not-allowed;
+}
+
+.upgrade-buy-btn.maxed {
+  background: #DCFCE7;
+  color: #166534;
+}
+
+/* -------------------- GAME OVER REPORT -------------------- */
+
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.report-grid > div {
+  background: #1E232B;
+  color: var(--ink-light);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.report-grid dt {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9A9284;
+}
+
+.report-grid dd {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+/* -------------------- RESPONSIVE MOBILE TUNING -------------------- */
+
+@media (max-width: 520px) {
+  .hud-bar {
+    padding: 6px 6px;
+    gap: 4px;
+  }
+
+  .hud-group {
+    gap: 4px;
+  }
+
+  .solari-clock {
+    display: none;
+  }
+
+  .solari-chip {
+    min-width: 46px;
+    padding: 2px 6px;
+  }
+
+  .chip-label {
+    font-size: 7.5px;
+  }
+
+  .chip-value {
+    font-size: 12px;
+  }
+
+  .combo-badge {
+    padding: 3px 6px;
+    font-size: 10.5px;
+  }
+
+  .btn-label {
+    display: none;
+  }
+
+  .icon-btn {
+    height: 32px;
+    min-width: 32px;
+    padding: 0 6px;
+  }
+
+  .hud-actions {
+    gap: 4px;
+  }
+
+  .lives-strip {
+    gap: 1px;
+    padding: 0;
+  }
+
+  .heart-icon {
+    width: 12px;
+    height: 12px;
+  }
+
+  .station-card {
+    padding: 16px;
+  }
+
+  h1 {
+    font-size: 21px;
+  }
+}
+
+@media (max-height: 460px) and (orientation: landscape) {
+  .hud-bar {
+    padding: 4px 8px;
+  }
+
+  .icon-btn {
+    height: 30px;
+    min-width: 30px;
+  }
+
+  .solari-chip {
+    padding: 2px 6px;
+  }
+
+  .station-card {
+    padding: 14px;
+    max-width: 480px;
+  }
+
+  .howto-list {
+    padding: 8px 10px;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+
+  .menu-actions {
+    flex-direction: row;
+  }
+}
+
+/* -------------------- ANIMATIONS -------------------- */
+
+@keyframes pop-in {
+  from {
+    transform: scale(0.75);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes slide-down {
+  from {
+    transform: translate(-50%, -10px);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes card-enter {
+  from {
+    transform: translateY(10px) scale(0.97);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes pulse-dot {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.28);
+  }
+}

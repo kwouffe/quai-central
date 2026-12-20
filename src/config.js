@@ -1,0 +1,102 @@
+export const LINES = [
+  {
+    id: 'A',
+    name: 'Bruxelles',
+    short: 'BRU',
+    color: '#D94136',
+    dark: '#99261E',
+    light: '#FDE8E6',
+    shape: 'circle',
+  },
+  {
+    id: 'B',
+    name: 'Paris',
+    short: 'PAR',
+    color: '#2563EB',
+    dark: '#1D4ED8',
+    light: '#E0ECFF',
+    shape: 'square',
+  },
+  {
+    id: 'C',
+    name: 'Liège',
+    short: 'LGE',
+    color: '#15803D',
+    dark: '#14532D',
+    light: '#DCFCE7',
+    shape: 'diamond',
+  },
+  {
+    id: 'D',
+    name: 'Anvers',
+    short: 'ANV',
+    color: '#D97706',
+    dark: '#92400E',
+    light: '#FEF3C7',
+    shape: 'triangle',
+  },
+];
+
+export const LINE_BY_ID = Object.fromEntries(LINES.map((l) => [l.id, l]));
+
+export const UPGRADES = [
+  {
+    id: 'platform4',
+    title: 'Quai 4',
+    desc: 'Ouvre une 4e voie pour absorber les heures de pointe.',
+    baseCost: 180,
+    maxLevel: 1,
+    icon: '🛤️',
+  },
+  {
+    id: 'autoTicket',
+    title: 'Borne Express',
+    desc: 'Valide automatiquement les billets (?) toutes les quelques secondes.',
+    baseCost: 110,
+    costStep: 90,
+    maxLevel: 3,
+    icon: '🎫',
+  },
+  {
+    id: 'capacity',
+    title: 'Rames Longues',
+    desc: '+2 places par train et +15 % de recettes par voyageur.',
+    baseCost: 140,
+    costStep: 120,
+    maxLevel: 3,
+    icon: '🚆',
+  },
+  {
+    id: 'cafe',
+    title: 'Café du Hall',
+    desc: 'Les voyageurs patientent 25 % plus longtemps avant de s’impatienter.',
+    baseCost: 100,
+    costStep: 85,
+    maxLevel: 3,
+    icon: '☕',
+  },
+  {
+    id: 'announcements',
+    title: 'Haut-parleurs',
+    desc: 'Les voyageurs rejoignent leur quai 35 % plus vite.',
+    baseCost: 90,
+    costStep: 75,
+    maxLevel: 3,
+    icon: '📢',
+  },
+];
+
+export const GAME_CONFIG = {
+  maxLives: 5,
+  maxWaitingPassengers: 22,
+  baseTrainCapacity: 5,
+  baseTrainDwellSeconds: 18,
+  basePassengerPatience: 28,
+  vipPatienceFactor: 0.72,
+  baseTicketValue: 15,
+  vipMultiplier: 3,
+  fullTrainBonus: 45,
+  ticketValidationReward: 10,
+  incidentRepairTaps: 3,
+  storageKeyBest: 'quai_central_best_v1',
+};

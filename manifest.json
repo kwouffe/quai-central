@@ -1,0 +1,19 @@
+{
+  "name": "Quai Central — Gestion de Gare",
+  "short_name": "Quai Central",
+  "description": "Jeu web mobile-first de gestion de gare : gérez vos quais, embarquez les voyageurs et expédiez vos trains à l'heure.",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#17191E",
+  "theme_color": "#17191E",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
