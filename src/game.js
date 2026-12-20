@@ -280,9 +280,14 @@ export class StationGame {
     if (upgradeId === 'platform4') {
       this._initPlatforms(4);
       this.computeLayout();
+      const q4 = this.platforms[3];
+      if (q4) this._spawnConfetti(q4.rect.x + q4.rect.w * 0.5, q4.rect.y + q4.rect.h * 0.5, '#E7BA61', 16);
       this.onBanner('Quai 4 ouvert !', 'Une nouvelle voie est opérationnelle.', 'gold');
     } else if (upgradeId === 'dedicatedTracks') {
       this.computeLayout();
+      for (const p of this.platforms) {
+        this._spawnSparks(p.trackRect.x + 14, p.trackRect.y + 14, '#E7BA61', 6);
+      }
       const count = this.upgrades.dedicatedTracks;
       this.onBanner(
         count === 1 ? 'Aiguillage Fixe débloqué !' : `Aiguillage Fixe (niv. ${count})`,
@@ -292,13 +297,19 @@ export class StationGame {
         'gold'
       );
     } else if (upgradeId === 'autoTicket') {
-      this.onBanner('Borne Express améliorée', 'Validation automatique plus rapide.', 'gold');
+      const k = this.layout.kioskRect;
+      if (k) this._spawnConfetti(k.x + k.w / 2, k.y + k.h / 2, '#38BDF8', 14);
+      this.onBanner('Borne Express installée', 'Nouvelle borne automatique active dans le hall.', 'gold');
     } else if (upgradeId === 'capacity') {
-      this.onBanner('Rames longues', 'Les prochains trains ont +2 places et rapportent plus.', 'gold');
+      this.onBanner('Rames longues', 'Les prochaines rames sont articulées (+2 places et +15 % recettes).', 'gold');
     } else if (upgradeId === 'cafe') {
-      this.onBanner('Café du Hall', 'Les voyageurs patientent plus sereinement.', 'gold');
+      const c = this.layout.cafeRect;
+      if (c) this._spawnConfetti(c.x + c.w / 2, c.y + c.h / 2, '#D97706', 14);
+      this.onBanner('Café du Hall agrandi', 'Le coin café apaise les voyageurs (+25 % patience).', 'gold');
     } else if (upgradeId === 'announcements') {
-      this.onBanner('Haut-parleurs', 'Embarquement accéléré vers les quais.', 'gold');
+      const h = this.layout.hallArea;
+      if (h) this._spawnConfetti(h.x + h.w / 2, h.y + 28, '#E7BA61', 14);
+      this.onBanner('Haut-parleurs installés', 'Annonces sonores actives : embarquement accéléré.', 'gold');
     }
 
     this._emitHud(true);
@@ -398,9 +409,9 @@ export class StationGame {
       };
     }
 
-    // Ticket booth / entrance inside hall
-    const boothW = Math.round(clamp(hallArea.w * 0.34, 104, 152));
-    const boothH = Math.round(clamp(hallArea.h * 0.13, 28, 38));
+    // Ticket booth / entrance centered at bottom of hall, flanked by Café (left) and Bornes Express (right)
+    const boothW = Math.round(clamp(hallArea.w * 0.30, 94, 134));
+    const boothH = Math.round(clamp(hallArea.h * 0.12, 28, 36));
     const boothRect = {
       x: hallArea.x + (hallArea.w - boothW) / 2,
       y: hallArea.y + hallArea.h - boothH - 6,
@@ -408,11 +419,33 @@ export class StationGame {
       h: boothH,
     };
 
+    const amenityH = Math.round(clamp(hallArea.h * 0.17, 42, 54));
+    const sidePad = 8;
+    const sideGap = 6;
+    const cafeW = Math.max(64, Math.floor(boothRect.x - hallArea.x - sidePad - sideGap));
+    const cafeRect = {
+      x: hallArea.x + sidePad,
+      y: hallArea.y + hallArea.h - amenityH - 6,
+      w: cafeW,
+      h: amenityH,
+    };
+
+    const kioskX = boothRect.x + boothRect.w + sideGap;
+    const kioskW = Math.max(64, Math.floor(hallArea.x + hallArea.w - kioskX - sidePad));
+    const kioskRect = {
+      x: kioskX,
+      y: hallArea.y + hallArea.h - amenityH - 6,
+      w: kioskW,
+      h: amenityH,
+    };
+
+    const topClearance = 38;
+    const bottomClearance = amenityH + 18;
     const waitBounds = {
       x: hallArea.x + 22,
-      y: hallArea.y + 34,
+      y: hallArea.y + topClearance,
       w: Math.max(60, hallArea.w - 44),
-      h: Math.max(50, hallArea.h - boothH - 48),
+      h: Math.max(46, hallArea.h - topClearance - bottomClearance),
     };
 
     const prevBounds = this.layout.waitBounds;
@@ -422,6 +455,8 @@ export class StationGame {
       platformsArea,
       hallArea,
       boothRect,
+      cafeRect,
+      kioskRect,
       waitBounds,
     };
 
@@ -523,11 +558,11 @@ export class StationGame {
       this.wave = targetWave;
       this.sound.playStationChime();
       if (this.wave === 2) {
-        this.onBanner('Vague 2 — Ligne C (Liège)', 'Voyageurs VIP (×3) et incidents techniques actifs !', 'green');
+        this.onBanner('Vague 2 — Ligne C (Liège)', 'Voyageurs VIP (×3) et incidents techniques actifs\u00A0!', 'green');
       } else if (this.wave === 3) {
-        this.onBanner('Vague 3 — Ligne D (Anvers)', 'Toutes les lignes ouvertes + groupes familiaux !', 'amber');
+        this.onBanner('Vague 3 — Ligne D (Anvers)', 'Toutes les lignes ouvertes + groupes familiaux\u00A0!', 'amber');
       } else {
-        this.onBanner(`Vague ${this.wave} — Trafic intensifié`, 'Gardez les quais fluides et visez les trains complets !', 'brass');
+        this.onBanner(`Vague ${this.wave} — Trafic intensifié`, 'Gardez les quais fluides et visez les trains complets\u00A0!', 'brass');
       }
     }
 
@@ -1210,15 +1245,15 @@ export class StationGame {
     this._addPopup(pax.x, pax.y - 16, isAuto ? `Auto +${reward} €` : `Billet OK +${reward} €`, '#38BDF8', false);
     this._spawnSparks(pax.x, pax.y, '#38BDF8', 7);
 
-    if (isAuto && this.layout.boothRect) {
-      const b = this.layout.boothRect;
+    if (isAuto && (this.layout.kioskRect || this.layout.boothRect)) {
+      const origin = this.layout.kioskRect || this.layout.boothRect;
       this.scanPulses.push({
-        x1: b.x + b.w / 2,
-        y1: b.y,
+        x1: origin.x + origin.w / 2,
+        y1: origin.y + 8,
         x2: pax.x,
         y2: pax.y,
-        life: 0.35,
-        maxLife: 0.35,
+        life: 0.4,
+        maxLife: 0.4,
       });
     }
 
@@ -1633,26 +1668,247 @@ export class StationGame {
       hallArea.y + 15
     );
 
-    // Ticket booth / entrance kiosk
+    // Ticket booth / entrance kiosk (center bottom)
     if (boothRect) {
       roundRectPath(ctx, boothRect.x, boothRect.y, boothRect.w, boothRect.h, 8);
       ctx.fillStyle = '#23272F';
       ctx.fill();
-      ctx.strokeStyle = this.upgrades.autoTicket > 0 ? '#38BDF8' : '#C8922E';
+      ctx.strokeStyle = '#C8922E';
       ctx.lineWidth = 1.6;
       ctx.stroke();
 
-      ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.fillStyle = this.upgrades.autoTicket > 0 ? '#7DD3FC' : '#E7BA61';
+      ctx.font = '700 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = '#E7BA61';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const boothLabel =
-        this.upgrades.autoTicket > 0
-          ? `BORNE AUTO N.${this.upgrades.autoTicket}`
-          : 'GUICHET / ENTRÉE';
-      ctx.fillText(boothLabel, boothRect.x + boothRect.w / 2, boothRect.y + boothRect.h / 2 + 0.5);
+      ctx.fillText('GUICHET / ENTRÉE', boothRect.x + boothRect.w / 2, boothRect.y + boothRect.h / 2 + 0.5);
     }
 
+    // Visual station upgrades inside the Hall
+    if (this.upgrades.cafe > 0) {
+      this._renderCafe(ctx);
+    }
+    if (this.upgrades.autoTicket > 0) {
+      this._renderKiosks(ctx);
+    }
+    if (this.upgrades.announcements > 0) {
+      this._renderSpeakers(ctx);
+    }
+
+    ctx.restore();
+  }
+
+  _renderCafe(ctx) {
+    const r = this.layout.cafeRect;
+    if (!r) return;
+    const lvl = this.upgrades.cafe;
+
+    ctx.save();
+    // Warm cozy floor rug / glow
+    roundRectPath(ctx, r.x, r.y, r.w, r.h, 9);
+    ctx.fillStyle = 'rgba(217, 119, 6, 0.12)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(180, 83, 9, 0.35)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Bistro tables (1 to 3) along the upper half of cafe area
+    const tableCount = Math.min(3, lvl);
+    const tableY = r.y + 13;
+    const spacing = r.w / (tableCount + 1);
+    for (let i = 0; i < tableCount; i++) {
+      const tx = r.x + spacing * (i + 1);
+
+      // Tiny chairs flanking table
+      ctx.fillStyle = '#8B5A2B';
+      ctx.beginPath();
+      ctx.arc(tx - 9, tableY, 2.6, 0, Math.PI * 2);
+      ctx.arc(tx + 9, tableY, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Round cream marble bistro table
+      ctx.fillStyle = '#FFFDF9';
+      ctx.strokeStyle = '#B45309';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(tx, tableY, 6.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Tiny coffee cup on table
+      ctx.fillStyle = '#451A03';
+      ctx.beginPath();
+      ctx.arc(tx + 1, tableY, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rising warm steam wisp
+      const phase = (this.elapsed * 1.6 + i * 0.7) % 1;
+      const sy = tableY - 5 - phase * 9;
+      const sx = tx + Math.sin(this.elapsed * 4 + i * 2) * 2;
+      ctx.strokeStyle = `rgba(180, 120, 60, ${0.55 * (1 - phase)})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy + 3);
+      ctx.quadraticCurveTo(sx + 2.5, sy, sx, sy - 3);
+      ctx.stroke();
+    }
+
+    // Espresso counter & striped terracotta-cream French awning at bottom
+    const counterH = 18;
+    const counterY = r.y + r.h - counterH - 2;
+    roundRectPath(ctx, r.x + 3, counterY, r.w - 6, counterH, 5);
+    ctx.fillStyle = '#4A2511';
+    ctx.fill();
+
+    // Striped awning along top of counter
+    const awningH = 6;
+    const stripes = Math.max(4, Math.floor((r.w - 8) / 8));
+    const sw = (r.w - 8) / stripes;
+    for (let s = 0; s < stripes; s++) {
+      ctx.fillStyle = s % 2 === 0 ? '#C84B31' : '#FAF3E6';
+      ctx.fillRect(r.x + 4 + s * sw, counterY, sw + 0.5, awningH);
+    }
+
+    // Brass café label
+    ctx.font = '800 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillStyle = '#FDE68A';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`CAFÉ ${'★'.repeat(lvl)}`, r.x + r.w / 2, counterY + awningH + (counterH - awningH) / 2 + 0.5);
+
+    ctx.restore();
+  }
+
+  _renderKiosks(ctx) {
+    const r = this.layout.kioskRect;
+    if (!r) return;
+    const lvl = this.upgrades.autoTicket;
+
+    ctx.save();
+    // Cool cyan tech floor pad
+    roundRectPath(ctx, r.x, r.y, r.w, r.h, 9);
+    ctx.fillStyle = 'rgba(14, 165, 233, 0.1)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(2, 132, 199, 0.35)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // 1 to 3 sleek automated e-ticket kiosks
+    const count = Math.min(3, lvl);
+    const kW = Math.min(24, Math.floor((r.w - 10 - (count - 1) * 5) / count));
+    const kH = Math.min(28, r.h - 14);
+    const totalW = count * kW + (count - 1) * 5;
+    const startX = r.x + (r.w - totalW) / 2;
+    const kY = r.y + 4;
+
+    for (let i = 0; i < count; i++) {
+      const kx = startX + i * (kW + 5);
+
+      // Kiosk metallic chassis
+      roundRectPath(ctx, kx, kY, kW, kH, 4);
+      ctx.fillStyle = '#1E293B';
+      ctx.fill();
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Glowing cyan screen
+      const scrX = kx + 3;
+      const scrY = kY + 5;
+      const scrW = kW - 6;
+      const scrH = Math.max(8, kH - 13);
+      roundRectPath(ctx, scrX, scrY, scrW, scrH, 2);
+      ctx.fillStyle = '#0284C7';
+      ctx.fill();
+
+      // Animated scanner bar moving inside screen
+      const scanPos = (this.elapsed * 1.4 + i * 0.33) % 1;
+      ctx.fillStyle = '#BAE6FD';
+      ctx.fillRect(scrX + 1, scrY + scanPos * (scrH - 2), scrW - 2, 2);
+
+      // Pulsing status LED on top
+      const blink = 0.55 + 0.45 * Math.sin(this.elapsed * 5 + i * 1.8);
+      ctx.fillStyle = `rgba(52, 211, 153, ${blink})`;
+      ctx.beginPath();
+      ctx.arc(kx + kW / 2, kY + 2.5, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ticket slot at bottom of kiosk
+      ctx.fillStyle = '#94A3B8';
+      ctx.fillRect(kx + 4, kY + kH - 4.5, kW - 8, 2);
+    }
+
+    // Micro label at bottom
+    ctx.font = '800 8px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillStyle = '#0369A1';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`BORNES ×${lvl}`, r.x + r.w / 2, r.y + r.h - 5.5);
+
+    ctx.restore();
+  }
+
+  _renderSpeakers(ctx) {
+    const h = this.layout.hallArea;
+    if (!h) return;
+    const lvl = this.upgrades.announcements;
+    const anyBoarding = this.passengers.some((p) => p.state === 'boarding');
+    const waveSpeed = anyBoarding ? 3.2 : 1.4;
+
+    // Position speakers cleanly along the upper hall cornice (clear of title text)
+    const positions = [];
+    if (lvl >= 1) {
+      positions.push({ x: h.x + 14, y: h.y + 30, angle: 0.45 });
+      positions.push({ x: h.x + h.w - 14, y: h.y + 30, angle: Math.PI - 0.45 });
+    }
+    if (lvl >= 2) {
+      positions.push({ x: h.x + h.w * 0.5, y: h.y + 24, angle: Math.PI / 2 });
+    }
+    if (lvl >= 3) {
+      positions.push({ x: h.x + h.w * 0.3, y: h.y + 26, angle: Math.PI / 2 + 0.15 });
+      positions.push({ x: h.x + h.w * 0.7, y: h.y + 26, angle: Math.PI / 2 - 0.15 });
+    }
+
+    ctx.save();
+    for (let i = 0; i < positions.length; i++) {
+      const sp = positions[i];
+      ctx.save();
+      ctx.translate(sp.x, sp.y);
+      ctx.rotate(sp.angle);
+
+      // Animated golden sound waves
+      const rings = lvl >= 3 ? 3 : 2;
+      for (let rIdx = 0; rIdx < rings; rIdx++) {
+        const phase = (this.elapsed * waveSpeed + rIdx / rings + i * 0.2) % 1;
+        const radius = 8 + phase * (anyBoarding ? 18 : 11);
+        const alpha = (1 - phase) * (anyBoarding ? 0.65 : 0.3);
+        ctx.strokeStyle = `rgba(200, 146, 46, ${alpha})`;
+        ctx.lineWidth = anyBoarding ? 1.8 : 1.2;
+        ctx.beginPath();
+        ctx.arc(5, 0, radius, -0.58, 0.58);
+        ctx.stroke();
+      }
+
+      // Speaker bracket & acoustic horn silhouette
+      ctx.fillStyle = '#23272F';
+      roundRectPath(ctx, -6, -4, 7, 8, 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#C8922E';
+      ctx.beginPath();
+      ctx.moveTo(0, -3.5);
+      ctx.lineTo(7, -6.5);
+      ctx.lineTo(7, 6.5);
+      ctx.lineTo(0, 3.5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = '#1E232B';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.restore();
+    }
     ctx.restore();
   }
 
@@ -1708,6 +1964,11 @@ export class StationGame {
       ctx.fillStyle = '#6B7485';
       ctx.fillRect(trackRect.x, trackRect.y + Math.round(trackRect.h * 0.25), trackRect.w, 2.2);
       ctx.fillRect(trackRect.x, trackRect.y + Math.round(trackRect.h * 0.72), trackRect.w, 2.2);
+
+      // Physical railway signal post & switch-box when Aiguillage Fixe is unlocked
+      if (this.upgrades.dedicatedTracks > 0) {
+        this._renderTrackSignal(ctx, p);
+      }
 
       // Yellow safety stripe along platform edge
       ctx.fillStyle = '#EAB308';
@@ -1771,6 +2032,62 @@ export class StationGame {
     }
   }
 
+  _renderTrackSignal(ctx, platform) {
+    const { trackRect, lockedLineId, train } = platform;
+    const lockedLine = lockedLineId ? LINE_BY_ID[lockedLineId] : null;
+    const sx = trackRect.x + 10;
+    const sy = trackRect.y + Math.max(4, (trackRect.h - 22) / 2);
+
+    ctx.save();
+    // Subtle diagonal switch-point blades on ballast when locked
+    if (lockedLine) {
+      ctx.strokeStyle = lockedLine.color;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(trackRect.x + 18, trackRect.y + trackRect.h * 0.25);
+      ctx.lineTo(trackRect.x + 34, trackRect.y + trackRect.h * 0.72);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // Signal housing (SNCB/SNCF style dark target with white border)
+    roundRectPath(ctx, sx, sy, 10, 22, 5);
+    ctx.fillStyle = '#0F1115';
+    ctx.fill();
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    // Top lamp: locked line color or auto green/amber
+    const topColor = lockedLine
+      ? lockedLine.color
+      : train && train.state !== 'departing'
+        ? '#F59E0B'
+        : '#22C55E';
+
+    // Soft glow halo
+    ctx.fillStyle = topColor;
+    ctx.globalAlpha = 0.35;
+    ctx.beginPath();
+    ctx.arc(sx + 5, sy + 6.5, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = topColor;
+    ctx.beginPath();
+    ctx.arc(sx + 5, sy + 6.5, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bottom lamp: crisp white lock indicator when locked, dim slate when auto
+    ctx.fillStyle = lockedLine ? '#F8FAFC' : '#334155';
+    ctx.beginPath();
+    ctx.arc(sx + 5, sy + 15.5, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
   _renderIncident(ctx, platform) {
     const { rect, trackRect, incident } = platform;
     const pulse = 0.5 + 0.5 * Math.sin(incident.pulse);
@@ -1813,10 +2130,17 @@ export class StationGame {
     const { trackRect } = platform;
     const line = LINE_BY_ID[tr.lineId];
 
-    const trainW = trackRect.w * 0.86;
+    // Visual length & coach upgrades scale with Rames Longues / train capacity
+    const trainTier = clamp(
+      Math.max(this.upgrades.capacity, Math.floor((tr.capacity - GAME_CONFIG.baseTrainCapacity) / 2)),
+      0,
+      3
+    );
+    const widthRatios = [0.80, 0.85, 0.89, 0.92];
+    const trainW = trackRect.w * widthRatios[trainTier];
     const trainH = Math.min(54, Math.max(30, trackRect.h - 14));
     const cornerR = Math.min(18, trainH * 0.36);
-    const baseLeft = trackRect.x + (trackRect.w - trainW) / 2;
+    const baseLeft = trackRect.x + (trackRect.w - trainW) / 2 + (this.upgrades.dedicatedTracks > 0 ? 6 : 0);
     const tx = baseLeft + tr.progress * (trackRect.w + 30);
     const ty = trackRect.y + (trackRect.h - trainH) / 2;
 
@@ -1844,10 +2168,22 @@ export class StationGame {
     ctx.fillStyle = line.color;
     ctx.fillRect(tx, ty + trainH * 0.64, trainW, trainH * 0.36);
 
-    // Express gold roof accent
-    if (tr.isExpress) {
-      ctx.fillStyle = '#F59E0B';
-      ctx.fillRect(tx, ty, trainW, 3.5);
+    // Express or upgraded First-Class brass roof accent
+    if (tr.isExpress || trainTier >= 2) {
+      ctx.fillStyle = tr.isExpress ? '#F59E0B' : '#C8922E';
+      ctx.fillRect(tx, ty, trainW, tr.isExpress ? 3.5 : 2.5);
+    }
+
+    // Articulated carriage coupling bellows for upgraded Rames Longues (tier 1..3)
+    if (trainTier >= 1) {
+      const jointCount = Math.min(2, trainTier);
+      for (let j = 1; j <= jointCount; j++) {
+        const jx = tx + 34 + ((trainW - 62) * j) / (jointCount + 1);
+        ctx.fillStyle = '#2B313C';
+        ctx.fillRect(jx - 2.5, ty, 5, trainH);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(jx - 0.8, ty + 2, 1.6, trainH - 4);
+      }
     }
 
     // Front aerodynamic cockpit (right side, facing departure direction)
@@ -1874,6 +2210,30 @@ export class StationGame {
     ctx.strokeStyle = tr.boarded >= tr.capacity ? '#F59E0B' : 'rgba(23, 25, 30, 0.35)';
     ctx.lineWidth = tr.boarded >= tr.capacity ? 2.2 : 1.2;
     ctx.stroke();
+
+    // Overhead diamond roof pantograph(s) for upgraded Rames Longues
+    if (trainTier >= 1) {
+      const pantoPositions = trainTier >= 2 ? [0.28, 0.68] : [0.48];
+      ctx.save();
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 1.4;
+      for (const ratio of pantoPositions) {
+        const px = tx + trainW * ratio;
+        const py = ty + 2;
+        ctx.beginPath();
+        ctx.moveTo(px - 6, py);
+        ctx.lineTo(px, py - 5);
+        ctx.lineTo(px + 6, py);
+        ctx.stroke();
+        ctx.strokeStyle = '#E7BA61';
+        ctx.beginPath();
+        ctx.moveTo(px - 5, py - 5);
+        ctx.lineTo(px + 5, py - 5);
+        ctx.stroke();
+        ctx.strokeStyle = '#94A3B8';
+      }
+      ctx.restore();
+    }
 
     // Line badge on tail/left side of train
     this._drawLineBadge(ctx, tx + 18, ty + trainH / 2, Math.min(11, trainH * 0.36), line);
